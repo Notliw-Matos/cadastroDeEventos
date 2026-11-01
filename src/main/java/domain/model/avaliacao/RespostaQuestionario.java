@@ -41,6 +41,12 @@ public final class RespostaQuestionario {
         return new RespostaQuestionario(id, questionario.getId(), participanteId, respostas);
     }
 
+    /** Remonta uma resposta já validada e salva antes (usado pelos adaptadores de persistência). */
+    public static RespostaQuestionario reconstituir(UUID id, UUID questionarioId, UUID participanteId,
+                                                    List<Resposta> respostas) {
+        return new RespostaQuestionario(id, questionarioId, participanteId, respostas);
+    }
+
     private RespostaQuestionario(UUID id, UUID questionarioId, UUID participanteId, List<Resposta> respostas) {
         this.id = id != null ? id : UUID.randomUUID();
         this.questionarioId = questionarioId;

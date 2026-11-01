@@ -67,6 +67,8 @@ public class ServidorApi {
         AtividadeRepository atividades;
         InscricaoRepository inscricoes;
         domain.ports.RegistroFrequenciaRepository registrosFrequencia;
+        domain.ports.QuestionarioRepository questionarios;
+        domain.ports.RespostaQuestionarioRepository respostas;
         BCryptPasswordHasher hasher = new BCryptPasswordHasher();
         UUID organizadorDemoId = null;
 
@@ -76,6 +78,8 @@ public class ServidorApi {
             atividades = new infrastructure.persistence.AtividadeRepositoryDatabase();
             inscricoes = new infrastructure.persistence.InscricaoRepositoryDatabase();
             registrosFrequencia = new infrastructure.persistence.RegistroFrequenciaRepositoryDatabase();
+            questionarios = new infrastructure.persistence.QuestionarioRepositoryDatabase();
+            respostas = new infrastructure.persistence.RespostaQuestionarioRepositoryDatabase();
             System.out.println("Modo: BANCO (DB_URL configurada) - dados persistem de verdade.");
         } else {
             usuarios = new UsuarioRepositoryEmMemoria();
@@ -83,12 +87,14 @@ public class ServidorApi {
             atividades = new AtividadeRepositoryEmMemoria();
             inscricoes = new InscricaoRepositoryEmMemoria();
             registrosFrequencia = new infrastructure.memoria.RegistroFrequenciaRepositoryEmMemoria();
+            questionarios = new infrastructure.memoria.QuestionarioRepositoryEmMemoria();
+            respostas = new infrastructure.memoria.RespostaQuestionarioRepositoryEmMemoria();
             organizadorDemoId = semearDadosDeDemonstracao(usuarios, eventos, atividades, hasher);
             System.out.println("Modo: EM MEMORIA (defina DB_URL/DB_USER/DB_PASSWORD para usar o Supabase) - dados somem ao reiniciar.");
         }
 
         HttpServer servidor = criar(porta, usuarios, eventos, atividades, inscricoes, registrosFrequencia,
-                hasher, new TokenStore());
+                hasher, new TokenStore(), new PoliticaConflitoBloqueante(), questionarios, respostas);
         servidor.start();
 
         System.out.println("API rodando em http://127.0.0.1:" + porta);
@@ -117,13 +123,23 @@ public class ServidorApi {
                                     domain.ports.RegistroFrequenciaRepository registrosFrequencia,
                                     BCryptPasswordHasher hasher, TokenStore tokenStore,
                                     PoliticaConflitoHorario politicaConflito) throws IOException {
+        // Sem repositórios de questionário informados: guarda em memória (testes e modo demonstração).
+        return criar(porta, usuarios, eventos, atividades, inscricoes, registrosFrequencia, hasher, tokenStore,
+                politicaConflito,
+                new infrastructure.memoria.QuestionarioRepositoryEmMemoria(),
+                new infrastructure.memoria.RespostaQuestionarioRepositoryEmMemoria());
+    }
+
+    /** Versão completa: o chamador (main) decide se questionários/respostas vão para o banco ou para a memória. */
+    public static HttpServer criar(int porta, UsuarioRepository usuarios, EventoRepository eventos,
+                                    AtividadeRepository atividades, InscricaoRepository inscricoes,
+                                    domain.ports.RegistroFrequenciaRepository registrosFrequencia,
+                                    BCryptPasswordHasher hasher, TokenStore tokenStore,
+                                    PoliticaConflitoHorario politicaConflito,
+                                    domain.ports.QuestionarioRepository questionarios,
+                                    domain.ports.RespostaQuestionarioRepository respostas) throws IOException {
         RegistrarPresencaUseCase registrarPresenca =
                 new RegistrarPresencaUseCase(inscricoes, atividades, eventos, usuarios, registrosFrequencia);
-
-        domain.ports.QuestionarioRepository questionarios =
-                new infrastructure.memoria.QuestionarioRepositoryEmMemoria();
-        domain.ports.RespostaQuestionarioRepository respostas =
-                new infrastructure.memoria.RespostaQuestionarioRepositoryEmMemoria();
 
         Dependencias dep = new Dependencias(tokenStore, new TokenStore(), usuarios, inscricoes,
                 new CadastrarUsuarioUseCase(usuarios, hasher),
