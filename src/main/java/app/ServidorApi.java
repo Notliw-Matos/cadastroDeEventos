@@ -56,7 +56,11 @@ import java.util.stream.Collectors;
 public class ServidorApi {
 
     private static final Pattern ROTA_ATIVIDADES_DO_EVENTO = Pattern.compile("^/api/eventos/([^/]+)/atividades$");
+    private static final Pattern ROTA_ESTADO_EVENTO = Pattern.compile("^/api/eventos/([^/]+)/(publicar|encerrar)$");
     private static final Pattern ROTA_SITUACAO_PRESENCA = Pattern.compile("^/api/frequencia/([^/]+)/situacao$");
+    private static final Pattern ROTA_CERTIFICADO_ELEGIBILIDADE = Pattern.compile("^/api/atividades/([^/]+)/certificado/elegibilidade$");
+    private static final Pattern ROTA_CERTIFICADO_PDF = Pattern.compile("^/api/atividades/([^/]+)/certificado$");
+    private static final Pattern ROTA_CERTIFICADO_VERIFICACAO = Pattern.compile("^/api/certificados/([^/]+)/verificacao$");
 
     public static void main(String[] args) throws IOException {
         int porta = Integer.parseInt(System.getenv().getOrDefault("API_PORT", "8080"));
@@ -69,6 +73,7 @@ public class ServidorApi {
         domain.ports.RegistroFrequenciaRepository registrosFrequencia;
         domain.ports.QuestionarioRepository questionarios;
         domain.ports.RespostaQuestionarioRepository respostas;
+        domain.ports.CertificadoRepository certificados;
         BCryptPasswordHasher hasher = new BCryptPasswordHasher();
         UUID organizadorDemoId = null;
 
@@ -80,6 +85,7 @@ public class ServidorApi {
             registrosFrequencia = new infrastructure.persistence.RegistroFrequenciaRepositoryDatabase();
             questionarios = new infrastructure.persistence.QuestionarioRepositoryDatabase();
             respostas = new infrastructure.persistence.RespostaQuestionarioRepositoryDatabase();
+            certificados = new infrastructure.persistence.CertificadoRepositoryDatabase();
             System.out.println("Modo: BANCO (DB_URL configurada) - dados persistem de verdade.");
         } else {
             usuarios = new UsuarioRepositoryEmMemoria();
@@ -89,12 +95,14 @@ public class ServidorApi {
             registrosFrequencia = new infrastructure.memoria.RegistroFrequenciaRepositoryEmMemoria();
             questionarios = new infrastructure.memoria.QuestionarioRepositoryEmMemoria();
             respostas = new infrastructure.memoria.RespostaQuestionarioRepositoryEmMemoria();
+            certificados = new infrastructure.memoria.CertificadoRepositoryEmMemoria();
             organizadorDemoId = semearDadosDeDemonstracao(usuarios, eventos, atividades, hasher);
             System.out.println("Modo: EM MEMORIA (defina DB_URL/DB_USER/DB_PASSWORD para usar o Supabase) - dados somem ao reiniciar.");
         }
 
         HttpServer servidor = criar(porta, usuarios, eventos, atividades, inscricoes, registrosFrequencia,
-                hasher, new TokenStore(), new PoliticaConflitoBloqueante(), questionarios, respostas);
+                hasher, new TokenStore(), new PoliticaConflitoBloqueante(), questionarios, respostas,
+                certificados, new infrastructure.pdf.GeradorCertificadoPdfSimples());
         servidor.start();
 
         System.out.println("API rodando em http://127.0.0.1:" + porta);
@@ -138,6 +146,23 @@ public class ServidorApi {
                                     PoliticaConflitoHorario politicaConflito,
                                     domain.ports.QuestionarioRepository questionarios,
                                     domain.ports.RespostaQuestionarioRepository respostas) throws IOException {
+        // Sem repositório de certificados informado: guarda em memória (testes e modo demonstração).
+        return criar(porta, usuarios, eventos, atividades, inscricoes, registrosFrequencia, hasher, tokenStore,
+                politicaConflito, questionarios, respostas,
+                new infrastructure.memoria.CertificadoRepositoryEmMemoria(),
+                new infrastructure.pdf.GeradorCertificadoPdfSimples());
+    }
+
+    /** Versão completa com certificados (RF-33): o chamador escolhe onde guardá-los e quem desenha o PDF. */
+    public static HttpServer criar(int porta, UsuarioRepository usuarios, EventoRepository eventos,
+                                    AtividadeRepository atividades, InscricaoRepository inscricoes,
+                                    domain.ports.RegistroFrequenciaRepository registrosFrequencia,
+                                    BCryptPasswordHasher hasher, TokenStore tokenStore,
+                                    PoliticaConflitoHorario politicaConflito,
+                                    domain.ports.QuestionarioRepository questionarios,
+                                    domain.ports.RespostaQuestionarioRepository respostas,
+                                    domain.ports.CertificadoRepository certificados,
+                                    domain.ports.GeradorCertificadoPdf geradorPdf) throws IOException {
         RegistrarPresencaUseCase registrarPresenca =
                 new RegistrarPresencaUseCase(inscricoes, atividades, eventos, usuarios, registrosFrequencia);
 
@@ -154,7 +179,11 @@ public class ServidorApi {
                 new CriarQuestionarioUseCase(questionarios, atividades, eventos, usuarios),
                 new ResponderQuestionarioUseCase(respostas, questionarios, inscricoes, registrosFrequencia, registrarPresenca),
                 new ConsultarConsolidacaoUseCase(questionarios, respostas, atividades, eventos, usuarios),
-                new GerarRelatorioUseCase(inscricoes, usuarios, atividades, eventos, registrosFrequencia));
+                new GerarRelatorioUseCase(inscricoes, usuarios, atividades, eventos, registrosFrequencia),
+                new EmitirCertificadoUseCase(inscricoes, atividades, eventos, usuarios, registrosFrequencia, certificados),
+                certificados, geradorPdf,
+                new ListarMeusEventosUseCase(eventos, usuarios),
+                new AlterarEstadoEventoUseCase(eventos, usuarios));
 
         HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", porta), 0);
         servidor.createContext("/api/", exchange -> despachar(exchange, dep));
@@ -181,6 +210,11 @@ public class ServidorApi {
         final ResponderQuestionarioUseCase responderQuestionario;
         final ConsultarConsolidacaoUseCase consultarConsolidacao;
         final GerarRelatorioUseCase gerarRelatorio;
+        final EmitirCertificadoUseCase emitirCertificado;
+        final domain.ports.CertificadoRepository certificados;
+        final domain.ports.GeradorCertificadoPdf geradorPdf;
+        final ListarMeusEventosUseCase listarMeusEventos;
+        final AlterarEstadoEventoUseCase alterarEstadoEvento;
 
         Dependencias(TokenStore tokenStore, TokenStore qrTokenStore, UsuarioRepository usuarios,
                      InscricaoRepository inscricoes, CadastrarUsuario cadastrar, AutenticarUsuario autenticar,
@@ -188,7 +222,10 @@ public class ServidorApi {
                      ListarEventosPublicos listarEventos, ListarAtividadesDoEvento listarAtividades, VerAgenda verAgenda,
                      RegistrarPresencaUseCase registrarPresenca,
                      CriarQuestionarioUseCase criarQuestionario, ResponderQuestionarioUseCase responderQuestionario,
-                     ConsultarConsolidacaoUseCase consultarConsolidacao, GerarRelatorioUseCase gerarRelatorio) {
+                     ConsultarConsolidacaoUseCase consultarConsolidacao, GerarRelatorioUseCase gerarRelatorio,
+                     EmitirCertificadoUseCase emitirCertificado, domain.ports.CertificadoRepository certificados,
+                     domain.ports.GeradorCertificadoPdf geradorPdf,
+                     ListarMeusEventosUseCase listarMeusEventos, AlterarEstadoEventoUseCase alterarEstadoEvento) {
             this.tokenStore = tokenStore;
             this.qrTokenStore = qrTokenStore;
             this.usuarios = usuarios;
@@ -206,6 +243,11 @@ public class ServidorApi {
             this.responderQuestionario = responderQuestionario;
             this.consultarConsolidacao = consultarConsolidacao;
             this.gerarRelatorio = gerarRelatorio;
+            this.emitirCertificado = emitirCertificado;
+            this.certificados = certificados;
+            this.geradorPdf = geradorPdf;
+            this.listarMeusEventos = listarMeusEventos;
+            this.alterarEstadoEvento = alterarEstadoEvento;
         }
     }
 
@@ -267,6 +309,25 @@ public class ServidorApi {
             List<Map<String, Object>> lista = dep.listarEventos.executar().stream()
                     .map(EventoPublicoDTO::paraMapa).collect(Collectors.toList());
             return new Resposta(200, lista);
+        }
+
+        // ---- Painel: meus eventos, inclusive rascunhos (organizador) ou todos (administrador) ----
+        if ("GET".equals(metodo) && "/api/meus-eventos".equals(caminho)) {
+            UUID solicitanteId = autenticado(exchange, dep.tokenStore);
+            List<Map<String, Object>> lista = dep.listarMeusEventos.executar(solicitanteId).stream()
+                    .map(ServidorApi::mapaEvento).collect(Collectors.toList());
+            return new Resposta(200, lista);
+        }
+
+        // ---- RN-04: publicar / encerrar evento (dono do evento ou administrador) ----
+        m = ROTA_ESTADO_EVENTO.matcher(caminho);
+        if ("POST".equals(metodo) && m.matches()) {
+            UUID solicitanteId = autenticado(exchange, dep.tokenStore);
+            UUID eventoId = UUID.fromString(m.group(1));
+            Evento evento = "publicar".equals(m.group(2))
+                    ? dep.alterarEstadoEvento.publicar(solicitanteId, eventoId)
+                    : dep.alterarEstadoEvento.encerrar(solicitanteId, eventoId);
+            return new Resposta(200, mapaEvento(evento));
         }
 
         // ---- RF-04: criar evento (autenticado) ----
@@ -424,6 +485,45 @@ public class ServidorApi {
             exchange.sendResponseHeaders(200, bytes.length);
             try (java.io.OutputStream out = exchange.getResponseBody()) { out.write(bytes); }
             return new Resposta(-1, null); // -1 = já escrito manualmente, despachar() vai ignorar
+        }
+
+        // ---- CA-08: o participante pode emitir o certificado desta atividade? (autenticado) ----
+        m = ROTA_CERTIFICADO_ELEGIBILIDADE.matcher(caminho);
+        if ("GET".equals(metodo) && m.matches()) {
+            UUID participanteId = autenticado(exchange, dep.tokenStore);
+            ElegibilidadeCertificado e = dep.emitirCertificado.consultarElegibilidade(participanteId, UUID.fromString(m.group(1)));
+            Map<String, Object> resposta = new LinkedHashMap<>();
+            resposta.put("elegivel", e.isElegivel());
+            resposta.put("justificativa", e.getJustificativa());
+            return new Resposta(200, resposta);
+        }
+
+        // ---- RF-33: baixar o certificado em PDF (autenticado, só quem tem presença válida) ----
+        m = ROTA_CERTIFICADO_PDF.matcher(caminho);
+        if ("GET".equals(metodo) && m.matches()) {
+            UUID participanteId = autenticado(exchange, dep.tokenStore);
+            domain.model.Certificado certificado = dep.emitirCertificado.emitir(participanteId, UUID.fromString(m.group(1)));
+            byte[] pdf = dep.geradorPdf.gerar(certificado);
+            exchange.getResponseHeaders().set("Content-Type", "application/pdf");
+            exchange.getResponseHeaders().set("Content-Disposition",
+                    "attachment; filename=\"certificado-" + certificado.getCodigo() + ".pdf\"");
+            exchange.sendResponseHeaders(200, pdf.length);
+            try (OutputStream out = exchange.getResponseBody()) { out.write(pdf); }
+            return new Resposta(-1, null); // já escrito manualmente (mesmo padrão do CSV)
+        }
+
+        // ---- RF-33: verificar autenticidade pelo código impresso no PDF (PÚBLICO, sem login) ----
+        m = ROTA_CERTIFICADO_VERIFICACAO.matcher(caminho);
+        if ("GET".equals(metodo) && m.matches()) {
+            domain.model.Certificado c = dep.certificados.buscarPorCodigo(m.group(1))
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Certificado não encontrado: código inválido."));
+            Map<String, Object> resposta = new LinkedHashMap<>();
+            resposta.put("valido", true);
+            resposta.put("participante", c.getNomeParticipante());   // só o necessário para conferir
+            resposta.put("atividade", c.getTituloAtividade());
+            resposta.put("cargaHoraria", application.certificado.TextoCertificado.cargaHoraria(c.cargaHoraria()));
+            resposta.put("emitidoEm", c.getEmitidoEm().toString());
+            return new Resposta(200, resposta);
         }
 
         throw new RequisicaoInvalidaException(404, "Rota não encontrada: " + metodo + " " + caminho);

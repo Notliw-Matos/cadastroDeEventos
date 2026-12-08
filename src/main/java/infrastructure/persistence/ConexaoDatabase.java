@@ -24,7 +24,7 @@ public class ConexaoDatabase {
         String senha = exigir("DB_PASSWORD");
         return DriverManager.getConnection(url, usuario, senha);
     }
-
+    
     /** Usado pelos testes de integração para decidir se há banco configurado. */
     public static boolean estaConfigurado() {
         return System.getenv("DB_URL") != null && System.getenv("DB_USER") != null

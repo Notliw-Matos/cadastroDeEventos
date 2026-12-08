@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventsByMc — Plataforma de Gestão de Eventos</title>
+<style>
+  :root {
+    --azul: #1b3a6b; --azul-esc: #12284c; --azul-med: #2f5fa8; --azul-claro: #e9eff9;
+    --fundo: #f4f6fa; --card: #ffffff; --texto: #1a2433; --muted: #66758a; --borda: #e2e8f0;
+    --verde: #17744a; --verde-bg: #e3f6ec; --verm: #b42318; --verm-bg: #fdeceb; --amar: #8a5a00; --amar-bg: #fff4d6;
+    --sombra: 0 1px 2px rgba(16,32,64,.06), 0 4px 14px rgba(16,32,64,.06);
+    --raio: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); line-height: 1.45;
+         font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 15px; }
+  a { color: var(--azul-med); }
+  h1, h2, h3 { margin: 0; line-height: 1.2; letter-spacing: -.01em; }
+  .oculto { display: none !important; }
+  .ico { display: inline-flex; vertical-align: middle; }
+
+  /* ---------- cabeçalho ---------- */
+  .topo { background: #fff; border-bottom: 1px solid var(--borda); position: sticky; top: 0; z-index: 20; }
+  .topo-in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--azul-esc); }
+  .logo svg { width: 36px; height: 36px; }
+  .logo b { font-size: 1.28rem; letter-spacing: -.02em; display: block; line-height: 1; }
+  .logo b span { font-weight: 500; color: var(--azul-med); }
+  .logo small { display: block; font-size: .5rem; letter-spacing: .14em; color: var(--muted); margin-top: 3px; }
+  .busca { flex: 1; min-width: 280px; max-width: 560px; display: flex; border: 1px solid var(--borda); border-radius: 10px; background: #fff; overflow: hidden; }
+  .busca .campo-b { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); }
+  .busca input { border: 0; outline: 0; font: inherit; padding: 10px 0; min-width: 0; color: var(--texto); background: transparent; }
+  .busca .q { flex: 1; }
+  .busca .loc { width: 150px; border-left: 1px solid var(--borda); }
+  .busca button { border: 0; background: var(--azul); color: #fff; font: inherit; font-weight: 600; padding: 0 20px; cursor: pointer; }
+  .busca button:hover { background: var(--azul-esc); }
+  .busca:focus-within { border-color: var(--azul-med); box-shadow: 0 0 0 3px rgba(47,95,168,.15); }
+  .nav-topo { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-topo a.link, .nav-topo button.link { color: var(--azul-esc); text-decoration: none; font-weight: 500; font-size: .92rem; padding: 8px 12px; border-radius: 8px; background: none; border: 0; cursor: pointer; font-family: inherit; }
+  .nav-topo a.link:hover, .nav-topo button.link:hover { background: var(--azul-claro); }
+  .btn-contorno { border: 1.5px solid var(--azul) !important; color: var(--azul) !important; font-weight: 600 !important; }
+  .usuario { position: relative; }
+  .usuario > button { display: flex; align-items: center; gap: 8px; border: 1px solid var(--borda); background: #fff; border-radius: 10px; padding: 5px 10px 5px 6px; cursor: pointer; font: inherit; color: var(--texto); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--azul-claro); color: var(--azul); display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--borda); border-radius: 10px; box-shadow: var(--sombra); min-width: 210px; padding: 6px; z-index: 30; }
+  .menu .quem { padding: 8px 10px 10px; border-bottom: 1px solid var(--borda); margin-bottom: 4px; }
+  .menu .quem b { display: block; }
+  .menu .quem small { color: var(--muted); }
+  .menu a, .menu button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; color: var(--texto); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+  .menu a:hover, .menu button:hover { background: var(--azul-claro); }
+
+  /* ---------- estrutura ---------- */
+  main { max-width: 1180px; margin: 0 auto; padding: 26px 20px 48px; min-height: 60vh; }
+  .kicker { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--azul-med); font-weight: 700; }
+  .card { background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); padding: 22px; }
+  .card + .card { margin-top: 16px; }
+  .card h2 { font-size: 1.1rem; margin-bottom: 4px; }
+  .ajuda { color: var(--muted); font-size: .88rem; margin: 0 0 14px; }
+  .vazio { text-align: center; padding: 44px 20px; color: var(--muted); }
+  .vazio h3 { color: var(--texto); font-size: 1.1rem; margin-bottom: 6px; }
+  .vazio .btn { margin-top: 14px; }
+  .carregando { text-align: center; color: var(--muted); padding: 60px 0; }
+  .voltar { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: .9rem; margin-bottom: 14px; }
+  .voltar:hover { color: var(--azul); }
+
+  /* ---------- botões e formulários ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1.5px solid var(--azul); background: var(--azul); color: #fff; font: inherit; font-weight: 600; font-size: .92rem; padding: 9px 16px; border-radius: 9px; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: var(--azul-esc); border-color: var(--azul-esc); }
+  .btn.sec { background: #fff; color: var(--azul); }
+  .btn.sec:hover { background: var(--azul-claro); }
+  .btn.perigo { background: #fff; color: var(--verm); border-color: #f0b8b3; }
+  .btn.perigo:hover { background: var(--verm-bg); }
+  .btn.mini { padding: 4px 10px; font-size: .8rem; border-radius: 7px; }
+  .btn.largo { width: 100%; padding: 12px; font-size: 1rem; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .linha-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: 6px; color: #2b3a52; }
+  .campo small { display: block; color: var(--muted); margin-top: 4px; font-size: .78rem; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=datetime-local], select, textarea {
+    width: 100%; font: inherit; color: var(--texto); background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; padding: 10px 12px; }
+  textarea { min-height: 90px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--azul-med); box-shadow: 0 0 0 3px rgba(47,95,168,.15); }
+  .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .resultado { margin: 12px 0 0; font-size: .92rem; min-height: 1.2em; }
+  .resultado.ok { color: var(--verde); } .resultado.erro { color: var(--verm); }
+
+  .etiqueta { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--azul-claro); color: var(--azul); white-space: nowrap; }
+  .etiqueta.verde { background: var(--verde-bg); color: var(--verde); }
+  .etiqueta.verm { background: var(--verm-bg); color: var(--verm); }
+  .etiqueta.amar { background: var(--amar-bg); color: var(--amar); }
+  .etiqueta.cinza { background: #edf0f4; color: #4a586c; }
+  code.id { background: #f1f4f8; padding: 1px 6px; border-radius: 5px; font-size: .78rem; word-break: break-all; }
+
+  /* ---------- início ---------- */
+  .hero { background: linear-gradient(120deg, var(--azul-esc), var(--azul) 55%, var(--azul-med)); color: #fff; border-radius: 16px; padding: 38px 36px; margin-bottom: 28px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px); background-size: 22px 22px; mask-image: linear-gradient(90deg, transparent 35%, #000); -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000); }
+  .hero > * { position: relative; z-index: 1; }
+  .hero h1 { font-size: 2rem; max-width: 560px; }
+  .hero p { margin: 10px 0 0; max-width: 520px; color: #d3e0f5; }
+  .secao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .secao-topo h2 { font-size: 1.35rem; }
+  .grade-eventos { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
+  .ev-card { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; box-shadow: var(--sombra); text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+  .ev-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(16,32,64,.14); }
+  .capa { position: relative; background: linear-gradient(135deg, var(--c1), var(--c2)); min-height: 130px; }
+  .capa::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.2) 1.5px, transparent 1.5px); background-size: 18px 18px; }
+  .capa .data-chip { position: absolute; left: 12px; top: 12px; z-index: 1; background: #fff; color: var(--azul-esc); border-radius: 9px; padding: 5px 10px; text-align: center; line-height: 1.05; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .capa .data-chip b { display: block; font-size: 1.2rem; } .capa .data-chip span { font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--azul-med); }
+  .ev-corpo { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .ev-corpo h3 { font-size: 1.05rem; }
+  .ev-corpo p { margin: 0; color: var(--muted); font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .84rem; }
+
+  /* ---------- evento ---------- */
+  .ev-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: #fff; border: 1px solid var(--borda); border-radius: 16px; overflow: hidden; box-shadow: var(--sombra); }
+  .ev-hero .capa { min-height: 280px; }
+  .ev-hero .info { padding: 30px 32px; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+  .ev-hero h1 { font-size: 1.9rem; }
+  .ev-hero .desc { color: var(--muted); margin: 0; }
+  .infos { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 6px; }
+  .infos .rot { font-size: .66rem; letter-spacing: .1em; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .infos .val { display: flex; align-items: center; gap: 7px; font-size: .9rem; font-weight: 500; }
+  .corpo-evento { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; margin-top: 30px; align-items: start; }
+  .corpo-evento h2 { font-size: 1.5rem; margin: 4px 0 16px; }
+  .ativ { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--borda); border-radius: 11px; padding: 14px 18px; box-shadow: var(--sombra); }
+  .ativ + .ativ { margin-top: 10px; }
+  .ativ .hora { font-weight: 700; color: var(--azul); font-size: .95rem; }
+  .ativ .hora small { display: block; color: var(--muted); font-weight: 500; font-size: .74rem; }
+  .ativ .tit { font-weight: 600; }
+  .ativ .sub { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 5px; color: var(--muted); font-size: .8rem; }
+  .ativ .acao { text-align: right; }
+  .part { position: sticky; top: 92px; }
+  .part h3 { font-size: 1.15rem; margin: 6px 0 4px; }
+  .part .vagas { color: var(--verde); font-weight: 600; font-size: .88rem; margin: 4px 0 10px; }
+  .part .vagas.zero { color: var(--verm); }
+  .part p.peq { color: var(--muted); font-size: .8rem; margin: 0 0 14px; }
+  .aviso-estado { background: var(--amar-bg); color: var(--amar); border-radius: 10px; padding: 10px 14px; font-size: .88rem; margin-bottom: 16px; }
+
+  /* ---------- acesso (login / cadastro) ---------- */
+  .acesso { max-width: 940px; margin: 20px auto 0; display: grid; grid-template-columns: 1fr 1.15fr; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--borda); box-shadow: var(--sombra); }
+  .acesso .lado { background: linear-gradient(160deg, var(--azul-esc), var(--azul)); color: #fff; padding: 40px 36px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+  .acesso .lado .selo { align-self: flex-start; background: #fff; color: var(--azul-esc); font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 7px; }
+  .acesso .lado h2 { font-size: 2.1rem; }
+  .acesso .lado p { margin: 0; color: #d3e0f5; }
+  .acesso .form { padding: 40px 38px; }
+  .acesso .form h2 { font-size: 1.6rem; margin: 6px 0 4px; }
+  .acesso .troca { text-align: center; margin: 18px 0 0; color: var(--muted); font-size: .9rem; }
+
+  /* ---------- áreas logadas ---------- */
+  .pag-topo { margin-bottom: 18px; }
+  .pag-topo h1 { font-size: 1.6rem; margin-top: 4px; }
+  .pag-topo p { margin: 6px 0 0; color: var(--muted); }
+  .abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin-bottom: 20px; overflow-x: auto; }
+  .abas a { padding: 11px 16px; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .abas a:hover { color: var(--azul); }
+  .abas a.ativa { color: var(--azul); border-bottom-color: var(--azul); font-weight: 700; }
+  .contexto { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; background: var(--azul-claro); border: 1px solid #d3e0f5; border-radius: var(--raio); padding: 16px 18px 4px; margin-bottom: 18px; }
+  .contexto.um { grid-template-columns: 1fr; max-width: 520px; }
+  .lista-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 0; border-top: 1px solid var(--borda); }
+  .lista-linha:first-child { border-top: 0; padding-top: 4px; }
+  .lista-linha .t { font-weight: 600; }
+  .lista-linha .s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: .84rem; margin-top: 5px; }
+  .lista-linha .acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .ag-linha { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--borda); }
+  .ag-linha:first-child { border-top: 0; padding-top: 4px; }
+  .dia-box { background: var(--azul-claro); color: var(--azul); border-radius: 11px; text-align: center; padding: 8px 0; line-height: 1.05; }
+  .dia-box b { display: block; font-size: 1.35rem; } .dia-box span { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+  .qr-box { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  #meu-qrcode svg { width: 200px; height: 200px; display: block; }
+  .qr-moldura { padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: #fff; }
+  .cod-qr { word-break: break-all; font-size: .85rem; }
+
+  /* ---------- aviso flutuante ---------- */
+  #avisos { position: fixed; right: 18px; top: 82px; z-index: 50; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 36px)); }
+  .aviso { padding: 12px 16px; border-radius: 10px; box-shadow: 0 6px 22px rgba(16,32,64,.2); font-size: .92rem; border: 1px solid; }
+  .aviso.ok { background: var(--verde-bg); color: var(--verde); border-color: #a7dfc2; }
+  .aviso.erro { background: var(--verm-bg); color: var(--verm); border-color: #f1b9b4; }
+
+  footer { background: #1d2230; color: #aab3c5; margin-top: 30px; }
+  .rodape-in { max-width: 1180px; margin: 0 auto; padding: 38px 20px 22px; display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 30px; }
+  footer .logo { color: #fff; } footer .logo b span { color: #8fb0e6; }
+  footer h4 { margin: 0 0 12px; color: #fff; font-size: .92rem; }
+  footer a, footer span.l { display: block; color: #aab3c5; text-decoration: none; font-size: .86rem; margin-bottom: 8px; }
+  footer a:hover { color: #fff; }
+  footer p { font-size: .84rem; margin: 10px 0 0; }
+  .rodape-fim { max-width: 1180px; margin: 0 auto; padding: 14px 20px 24px; border-top: 1px solid #2f3647; font-size: .78rem; }
+
+  @media (max-width: 900px) {
+    .busca { order: 3; max-width: none; min-width: 100%; }
+    .nav-topo { margin-left: auto; }
+    .ev-hero, .corpo-evento, .acesso { grid-template-columns: 1fr; }
+    .part { position: static; }
+    .rodape-in { grid-template-columns: 1fr 1fr; }
+    .ativ { grid-template-columns: 62px minmax(0, 1fr); } .ativ .acao { grid-column: 1 / -1; text-align: left; }
+    .ag-linha { grid-template-columns: 54px minmax(0, 1fr); } .ag-linha .acoes { grid-column: 1 / -1; justify-content: flex-start; }
+    .lista-linha { grid-template-columns: 1fr; } .lista-linha .acoes { justify-content: flex-start; }
+    .grade-2, .contexto { grid-template-columns: 1fr; }
+    .hero { padding: 28px 22px; } .hero h1 { font-size: 1.6rem; }
+    .acesso .lado, .acesso .form { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <a class="logo" href="#/" aria-label="EventsByMc — início">
+      <svg viewBox="0 0 40 40" fill="none" stroke="#1b3a6b" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 3l14 8v18l-14 8-14-8V11z"/><circle cx="20" cy="20" r="5.2"/><circle cx="20" cy="20" r="1.5" fill="#1b3a6b"/>
+        <path d="M20 3v11.8M34 11l-10.4 6.2M34 29l-10.4-6.2M20 37V25.2M6 29l10.4-6.2M6 11l10.4 6.2" stroke-width="1.6"/>
+      </svg>
+      <div><b>Events<span>ByMc</span></b><small>PLATAFORMA DE GESTÃO DE EVENTOS</small></div>
+    </a>
+    <form class="busca" id="form-busca" role="search">
+      <label class="campo-b" for="busca-q"><span id="ico-busca" class="ico"></span></label>
+      <input class="q" id="busca-q" type="text" placeholder="Busque por eventos, palestras, cursos..." autocomplete="off">
+      <label class="campo-b loc" for="busca-loc"><span id="ico-pin" class="ico"></span><input id="busca-loc" type="text" placeholder="Qualquer local" autocomplete="off" style="width:100px"></label>
+      <button type="submit">Buscar</button>
+    </form>
+    <nav class="nav-topo" id="nav-topo" aria-label="Principal"></nav>
+  </div>
+</header>
+
+<div id="avisos" role="status" aria-live="polite"></div>
+<main id="app"><div class="carregando">Carregando…</div></main>
+
+<footer>
+  <div class="rodape-in">
+    <div>
+      <a class="logo" href="#/" style="margin-bottom:4px"><b>Events<span>ByMc</span></b></a>
+      <p>Plataforma de gestão de eventos: inscrições, programação, frequência por QR Code, avaliações, relatórios e certificados.</p>
+    </div>
+    <div><h4>Para Participantes</h4><a href="#/">Explorar eventos</a><a href="#/minha-area">Minhas inscrições</a><a href="#/minha-area">Minha agenda</a></div>
+    <div><h4>Para Organizadores</h4><a href="#/painel/novo">Criar evento</a><a href="#/painel">Meus eventos</a><a href="#/painel/relatorios">Relatórios</a></div>
+    <div><h4>Institucional</h4><span class="l">Sobre nós</span><span class="l">Termos e políticas</span><span class="l">Privacidade</span></div>
+  </div>
+  <div class="rodape-fim">© 2026 EventsByMc — Projeto integrador de POO II · UEG</div>
+</footer>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+// Ajuste se a API estiver rodando em outra porta.
+const API_BASE = "http://127.0.0.1:8080";
+const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const TIPOS = { PALESTRA: "Palestra", OFICINA: "Oficina", APRESENTACAO_ORAL: "Apresentação oral", POSTER: "Pôster",
+                PRODUTO: "Produto", MESA: "Mesa-redonda", OUTRO: "Outro" };
+const ESTADOS = { RASCUNHO: ["Rascunho", "amar"], PUBLICADO: ["Publicado", "verde"], ENCERRADO: ["Encerrado", "cinza"] };
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+let token = null;
+let usuario = null;          // { id, nome, email, perfil }
+let rotaAposLogin = null;
+let filtros = { q: "", local: "" };
+let renderId = 0;
+
+// ============================ utilidades ============================
+
+const $ = id => document.getElementById(id);
+
+// Monta elementos sem innerHTML: dados vindos da API entram sempre como texto.
+function h(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "texto") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  filhos.flat(Infinity).forEach(f => {
+    if (f === null || f === undefined || f === false) return;
+    e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  });
+  return e;
+}
+
+// Ícones: strings estáticas do próprio arquivo (nunca dados da API).
+const ICONES = {
+  busca: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  data: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  seta: '<path d="m6 9 6 6 6-6"/>',
+  volta: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+  baixar: '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>'
+};
+function icone(nome, tam = 16) {
+  const s = document.createElement("span");
+  s.className = "ico";
+  s.innerHTML = '<svg viewBox="0 0 24 24" width="' + tam + '" height="' + tam + '" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONES[nome] + '</svg>';
+  return s;
+}
+
+function aviso(texto, tipo = "ok") {
+  const a = h("div", { class: "aviso " + tipo, texto });
+  $("avisos").append(a);
+  setTimeout(() => a.remove(), tipo === "erro" ? 7500 : 4500);
+}
+
+function resultado(el, texto, tipo = "ok") { el.textContent = texto; el.className = "resultado " + tipo; }
+
+const dt = iso => new Date(iso);
+const doisD = n => String(n).padStart(2, "0");
+function fmtHora(iso) { const d = dt(iso); return doisD(d.getHours()) + ":" + doisD(d.getMinutes()); }
+function fmtDia(iso) { const d = dt(iso); return d.getDate() + " de " + MESES[d.getMonth()] + " de " + d.getFullYear(); }
+function fmtDataHora(iso) { return fmtDia(iso) + " às " + fmtHora(iso); }
+function mesmoDia(a, b) { return dt(a).toDateString() === dt(b).toDateString(); }
+function fmtPeriodo(ini, fim) {
+  return mesmoDia(ini, fim) ? fmtDia(ini) + ", " + fmtHora(ini) + " às " + fmtHora(fim)
+                            : fmtDataHora(ini) + " até " + fmtDataHora(fim);
+}
+function paraInput(d) {
+  return d.getFullYear() + "-" + doisD(d.getMonth() + 1) + "-" + doisD(d.getDate()) + "T" + doisD(d.getHours()) + ":" + doisD(d.getMinutes());
+}
+function amanha(hora) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(hora, 0, 0, 0); return d; }
+
+function dataChip(iso) {
+  const d = dt(iso);
+  return h("div", { class: "data-chip" }, h("b", { texto: d.getDate() }), h("span", { texto: MESES[d.getMonth()].slice(0, 3) }));
+}
+
+// Capa gerada: cor estável a partir do título (o modelo ainda não tem imagem de evento).
+const PALETAS = [["#12284c", "#2f5fa8"], ["#1b3a6b", "#2a8aa0"], ["#241f5c", "#5a63c8"], ["#0f3a4a", "#1f8a7a"], ["#2b2f77", "#3b82c4"]];
+function capa(titulo, extra) {
+  let soma = 0;
+  for (const c of titulo || "") soma = (soma * 31 + c.charCodeAt(0)) >>> 0;
+  const [c1, c2] = PALETAS[soma % PALETAS.length];
+  const e = h("div", { class: "capa" }, extra);
+  e.style.setProperty("--c1", c1);
+  e.style.setProperty("--c2", c2);
+  return e;
+}
+
+let seq = 0;
+function campo(rotulo, entrada, dica) {
+  entrada.id = entrada.id || "c" + (++seq);
+  return h("div", { class: "campo" }, h("label", { for: entrada.id, texto: rotulo }), entrada, dica ? h("small", { texto: dica }) : null);
+}
+
+async function copiar(texto, botao) {
+  try { await navigator.clipboard.writeText(texto); }
+  catch (e) {
+    const t = document.createElement("textarea"); t.value = texto; document.body.append(t); t.select();
+    document.execCommand("copy"); t.remove();
+  }
+  const antes = botao.textContent; botao.textContent = "copiado!";
+  setTimeout(() => { botao.textContent = antes; }, 1200);
+}
+function blocoId(rotulo, id) {
+  return h("span", {}, rotulo + ": ", h("code", { class: "id", texto: id }), " ",
+    h("button", { class: "btn sec mini", type: "button", texto: "copiar", onclick: ev => copiar(id, ev.target) }));
+}
+
+function traduzirErro(status, mensagem) {
+  if (mensagem && mensagem.includes("Invalid UUID")) return "ID inválido. Use o ID (um código longo com hífens), não o nome nem o e-mail.";
+  if (mensagem) return mensagem;
+  if (status === 401) return "Faça login para continuar.";
+  if (status === 403) return "Você não tem permissão para esta ação.";
+  return "Erro HTTP " + status;
+}
+function erroDeRede() { return new Error("Não consegui falar com a API em " + API_BASE + ". Ela está rodando?"); }
+
+async function chamar(caminho, opcoes = {}) {
+  const cab = { "Content-Type": "application/json" };
+  if (token) cab["Authorization"] = "Bearer " + token;
+  let resp;
+  try { resp = await fetch(API_BASE + caminho, { ...opcoes, headers: cab }); } catch (e) { throw erroDeRede(); }
+  const corpo = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    if (resp.status === 401 && token) { encerrarSessao(); throw new Error("Sua sessão expirou. Entre novamente."); }
+    throw new Error(traduzirErro(resp.status, corpo.mensagem));
+  }
+  return corpo;
+}
+async function buscarArquivo(caminho) {
+  let resp;
+  try { resp = await fetch(API_BASE + caminho, { headers: { "Authorization": "Bearer " + token } }); } catch (e) { throw erroDeRede(); }
+  if (!resp.ok) {
+    const corpo = await resp.json().catch(() => ({}));
+    throw new Error(traduzirErro(resp.status, corpo.mensagem));
+  }
+  return resp;
+}
+function baixarBlob(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: nome });
+  document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function exigirUuid(valor, nome) {
+  if (!UUID_RE.test((valor || "").trim())) throw new Error(nome + " inválido ou vazio. Escolha na lista ou cole o ID completo.");
+  return valor.trim();
+}
+
+const ehGestor = () => !!usuario && (usuario.perfil === "ORGANIZADOR" || usuario.perfil === "ADMINISTRADOR");
+const ehParticipante = () => !!usuario && usuario.perfil === "PARTICIPANTE";
+
+// ============================ sessão ============================
+
+function salvarSessao() { try { sessionStorage.setItem("eventsbymc", JSON.stringify({ token, usuario })); } catch (e) {} }
+function carregarSessao() {
+  try {
+    const s = JSON.parse(sessionStorage.getItem("eventsbymc") || "null");
+    if (s && s.token && s.usuario) { token = s.token; usuario = s.usuario; }
+  } catch (e) {}
+}
+function encerrarSessao() {
+  token = null; usuario = null;
+  try { sessionStorage.removeItem("eventsbymc"); } catch (e) {}
+  atualizarCabecalho();
+}
+function sair() {
+  encerrarSessao();
+  aviso("Sessão encerrada.");
+  if (location.hash === "#/" || location.hash === "") renderizar(); else location.hash = "#/";
+}
+
+// ============================ cabeçalho ============================
+
+function atualizarCabecalho() {
+  const nav = $("nav-topo");
+  nav.textContent = "";
+  nav.append(h("a", { class: "link", href: "#/painel/novo", texto: "Crie seu evento" }));
+  if (!usuario) {
+    nav.append(h("a", { class: "link", href: "#/entrar", onclick: () => { rotaAposLogin = location.hash; }, texto: "Acesse sua conta" }),
+               h("a", { class: "link btn-contorno", href: "#/cadastrar", style: "padding:8px 16px", texto: "Cadastre-se" }));
+    return;
+  }
+  const destino = ehGestor() ? "#/painel" : "#/minha-area";
+  nav.append(h("a", { class: "link", href: destino, texto: ehGestor() ? "Meu painel" : "Minha área" }));
+  const menu = h("div", { class: "menu oculto" },
+    h("div", { class: "quem" }, h("b", { texto: usuario.nome }), h("small", { texto: usuario.email + " · " + usuario.perfil })),
+    h("a", { href: destino, texto: ehGestor() ? "Painel do organizador" : "Minha agenda e QR" }),
+    h("button", { type: "button", texto: "Sair", onclick: sair }));
+  const botao = h("button", { type: "button", "aria-haspopup": "true", onclick: ev => { ev.stopPropagation(); menu.classList.toggle("oculto"); } },
+    h("span", { class: "avatar", texto: (usuario.nome || "?").trim().charAt(0).toUpperCase() }),
+    h("span", { texto: usuario.nome.split(" ")[0] }), icone("seta", 14));
+  nav.append(h("div", { class: "usuario" }, botao, menu));
+}
+document.addEventListener("click", () => document.querySelectorAll(".menu").forEach(m => m.classList.add("oculto")));
+
+$("ico-busca").replaceWith(icone("busca", 18));
+$("ico-pin").replaceWith(icone("pin", 16));
+$("form-busca").addEventListener("submit", ev => {
+  ev.preventDefault();
+  filtros = { q: $("busca-q").value.trim(), local: $("busca-loc").value.trim() };
+  if (location.hash === "#/" || location.hash === "") renderizar(); else location.hash = "#/";
+});
+
+// ============================ roteador ============================
+
+window.addEventListener("hashchange", renderizar);
+
+async function renderizar() {
+  const meu = ++renderId;
+  const partes = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  atualizarCabecalho();
+  const pagina = h("div");
+  try {
+    switch (partes[0]) {
+      case undefined: await telaInicio(pagina); break;
+      case "evento": await telaEvento(pagina, partes[1]); break;
+      case "entrar": telaAcesso(pagina, "entrar"); break;
+      case "cadastrar": telaAcesso(pagina, "cadastrar"); break;
+      case "minha-area": await telaMinhaArea(pagina, partes[1] || "agenda"); break;
+      case "painel": await telaPainel(pagina, partes[1] || "eventos"); break;
+      default: pagina.append(vazio("Página não encontrada", "O endereço que você abriu não existe.", "Ir para o início", "#/"));
+    }
+  } catch (e) {
+    pagina.textContent = "";
+    pagina.append(h("div", { class: "card vazio" }, h("h3", { texto: "Não foi possível carregar esta página" }), h("p", { texto: e.message }),
+      h("button", { class: "btn", type: "button", texto: "Tentar de novo", onclick: renderizar })));
+  }
+  if (meu !== renderId) return;            // o usuário já foi para outra tela
+  const app = $("app");
+  app.textContent = "";
+  app.append(pagina);
+  window.scrollTo(0, 0);
+}
+
+function vazio(titulo, texto, rotuloBotao, destino) {
+  return h("div", { class: "card vazio" }, h("h3", { texto: titulo }), h("p", { texto }),
+    rotuloBotao ? h("a", { class: "btn", href: destino, texto: rotuloBotao }) : null);
+}
+function exigirLogin(raiz, soGestor) {
+  if (!usuario) { rotaAposLogin = location.hash; location.hash = "#/entrar"; return false; }
+  if (soGestor && !ehGestor()) {
+    raiz.append(vazio("Área restrita a organizadores",
+      "Contas de participante não criam eventos. Peça a um administrador para mudar o perfil da sua conta para ORGANIZADOR.",
+      "Voltar ao início", "#/"));
+    return false;
+  }
+  if (!soGestor && !ehParticipante()) {
+    raiz.append(vazio("Esta área é dos participantes", "Você entrou como " + usuario.perfil + ". Use o painel do organizador.", "Abrir painel", "#/painel"));
+    return false;
+  }
+  return true;
+}
+
+// ============================ início ============================
+
+function cartaoEvento(ev) {
+  return h("a", { class: "ev-card", href: "#/evento/" + ev.id },
+    capa(ev.titulo, dataChip(ev.inicio)),
+    h("div", { class: "ev-corpo" },
+      h("h3", { texto: ev.titulo }),
+      ev.descricao ? h("p", { texto: ev.descricao }) : null,
+      h("div", { class: "meta" }, icone("data"), fmtDia(ev.inicio)),
+      ev.local ? h("div", { class: "meta" }, icone("pin"), ev.local) : null));
+}
+
+async function telaInicio(raiz) {
+  const eventos = await chamar("/api/eventos");
+  const q = filtros.q.toLowerCase(), loc = filtros.local.toLowerCase();
+  const lista = eventos.filter(e =>
+    (!q || ((e.titulo || "") + " " + (e.descricao || "")).toLowerCase().includes(q)) &&
+    (!loc || (e.local || "").toLowerCase().includes(loc)));
+
+  raiz.append(h("section", { class: "hero" },
+    h("div", { class: "kicker", style: "color:#a9c3ee", texto: "Plataforma de gestão de eventos" }),
+    h("h1", { texto: "Encontre eventos, garanta sua vaga e acompanhe tudo em um só lugar." }),
+    h("p", { texto: "Inscrição por atividade, agenda pessoal, presença por QR Code e certificado em PDF." })));
+
+  const temFiltro = filtros.q || filtros.local;
+  raiz.append(h("div", { class: "secao-topo" },
+    h("h2", { texto: temFiltro ? "Resultados da busca" : "Eventos publicados" }),
+    temFiltro ? h("button", { class: "btn sec mini", type: "button", texto: "Limpar busca", onclick: () => {
+      filtros = { q: "", local: "" }; $("busca-q").value = ""; $("busca-loc").value = ""; renderizar(); } }) : null));
+
+  if (lista.length === 0) {
+    raiz.append(temFiltro
+      ? vazio("Nenhum evento encontrado", "Tente outras palavras ou limpe a busca.")
+      : vazio("Nenhum evento publicado ainda", ehGestor() ? "Crie um evento e publique-o para ele aparecer aqui." : "Volte em breve.",
+              ehGestor() ? "Criar evento" : null, "#/painel/novo"));
+    return;
+  }
+  raiz.append(h("div", { class: "grade-eventos" }, lista.map(cartaoEvento)));
+}
+
+// ============================ evento (público) ============================
+
+async function telaEvento(raiz, eventoId) {
+  let ev = (await chamar("/api/eventos")).find(e => e.id === eventoId);
+  if (!ev && ehGestor()) ev = (await chamar("/api/meus-eventos")).find(e => e.id === eventoId);
+  if (!ev) { raiz.append(vazio("Evento não encontrado", "Ele não existe ou ainda não foi publicado.", "Ver eventos", "#/")); return; }
+
+  const atividades = await chamar("/api/eventos/" + eventoId + "/atividades");
+  const inscritas = new Set();
+  if (ehParticipante()) {
+    try { (await chamar("/api/agenda")).forEach(i => inscritas.add(i.atividadeId)); } catch (e) {}
+  }
+
+  raiz.append(h("a", { class: "voltar", href: "#/" }, icone("volta"), "Todos os eventos"));
+  if (ev.estado && ev.estado !== "PUBLICADO") {
+    raiz.append(h("div", { class: "aviso-estado", texto: ev.estado === "RASCUNHO"
+      ? "Este evento é um rascunho: só você o vê. Publique-o no painel para abrir as inscrições."
+      : "Este evento foi encerrado." }));
+  }
+  raiz.append(h("section", { class: "ev-hero" },
+    capa(ev.titulo),
+    h("div", { class: "info" },
+      h("div", {}, h("span", { class: "etiqueta", texto: "Evento" })),
+      h("h1", { texto: ev.titulo }),
+      ev.descricao ? h("p", { class: "desc", texto: ev.descricao }) : null,
+      h("div", { class: "infos" },
+        h("div", {}, h("div", { class: "rot", texto: "Data e horário" }), h("div", { class: "val" }, icone("data"), fmtPeriodo(ev.inicio, ev.fim))),
+        ev.local ? h("div", {}, h("div", { class: "rot", texto: "Local" }), h("div", { class: "val" }, icone("pin"), ev.local)) : null))));
+
+  // vagas: soma só as atividades limitadas; "ilimitada" se alguma não tem limite
+  let restantes = 0, ilimitada = false;
+  atividades.forEach(a => { if (a.limiteVagas == null) ilimitada = true; else restantes += Math.max(0, a.limiteVagas - a.totalInscritos); });
+  const semVagas = !ilimitada && restantes === 0 && atividades.length > 0;
+
+  const cronograma = h("div", {}, h("div", { class: "kicker", texto: "Cronograma" }), h("h2", { texto: "Programação do evento" }));
+  if (atividades.length === 0) cronograma.append(h("div", { class: "card vazio", style: "padding:28px" }, h("p", { texto: "O organizador ainda não cadastrou atividades." })));
+  atividades.forEach(a => cronograma.append(linhaAtividade(a, ev, inscritas)));
+
+  const lateral = h("aside", { class: "card part" },
+    h("div", { class: "kicker", texto: "Participação" }),
+    h("h3", { texto: "Garanta sua vaga" }),
+    h("div", { class: "vagas" + (semVagas ? " zero" : "") }, semVagas ? "Vagas esgotadas"
+      : (atividades.length === 0 ? "Aguardando atividades" : (restantes > 0 ? restantes + " vagas disponíveis" : "Vagas sem limite")
+         + (restantes > 0 && ilimitada ? " + atividades sem limite" : ""))),
+    h("p", { class: "peq", texto: "A inscrição é feita por atividade: escolha no cronograma as que quer acompanhar. Conflitos de horário são avisados." }),
+    !usuario ? h("a", { class: "btn largo", href: "#/entrar", onclick: () => { rotaAposLogin = location.hash; }, texto: "Entrar para se inscrever" })
+      : ehParticipante() ? h("a", { class: "btn sec largo", href: "#/minha-area", texto: "Ver minha agenda" })
+      : h("a", { class: "btn sec largo", href: "#/painel", texto: "Gerenciar no painel" }));
+
+  raiz.append(h("div", { class: "corpo-evento" }, cronograma, lateral));
+}
+
+function linhaAtividade(a, ev, inscritas) {
+  let acao;
+  if (!usuario) acao = h("a", { class: "btn sec mini", href: "#/entrar", onclick: () => { rotaAposLogin = location.hash; }, texto: "Entrar para se inscrever" });
+  else if (!ehParticipante()) acao = null;
+  else if (inscritas.has(a.id)) acao = h("span", { class: "etiqueta verde" }, "✓ Inscrito");
+  else if (!a.temVaga) acao = h("span", { class: "etiqueta verm", texto: "Esgotado" });
+  else acao = h("button", { class: "btn mini", type: "button", texto: "Inscrever-se", onclick: () => inscrever(a) });
+  const vagas = a.limiteVagas == null ? "Sem limite de vagas" : Math.max(0, a.limiteVagas - a.totalInscritos) + " de " + a.limiteVagas + " vagas";
+  return h("div", { class: "ativ" },
+    h("div", { class: "hora" }, fmtHora(a.inicio), h("small", { texto: "até " + fmtHora(a.fim) })),
+    h("div", {}, h("div", { class: "tit", texto: a.titulo }),
+      h("div", { class: "sub" }, h("span", { class: "etiqueta", texto: TIPOS[a.tipo] || a.tipo }),
+        mesmoDia(a.inicio, ev.inicio) ? null : h("span", { texto: fmtDia(a.inicio) }),
+        ev.local ? h("span", { class: "meta" }, icone("pin", 13), ev.local) : null,
+        h("span", { texto: vagas }))),
+    h("div", { class: "acao" }, acao));
+}
+
+async function inscrever(atividade) {
+  try {
+    const r = await chamar("/api/inscricoes", { method: "POST", body: JSON.stringify({ atividadeId: atividade.id }) });
+    aviso("Inscrição confirmada em “" + atividade.titulo + "”." + (r.avisos && r.avisos.length ? " Aviso: " + r.avisos.join(" ") : ""));
+    renderizar();
+  } catch (e) { aviso(e.message, "erro"); }
+}
+
+// ============================ login e cadastro ============================
+
+function telaAcesso(raiz, modo) {
+  if (usuario) { location.hash = ehGestor() ? "#/painel" : "#/minha-area"; return; }
+  const cad = modo === "cadastrar";
+  const nome = h("input", { type: "text", autocomplete: "name", placeholder: "Seu nome completo", required: true });
+  const email = h("input", { type: "email", autocomplete: "username", placeholder: "voce@exemplo.com", required: true });
+  const senha = h("input", { type: "password", autocomplete: cad ? "new-password" : "current-password", required: true });
+  const botao = h("button", { class: "btn largo", type: "submit", texto: cad ? "Criar conta" : "Entrar" });
+
+  const form = h("form", { class: "form", novalidate: true },
+    h("div", { class: "kicker", texto: cad ? "Crie sua conta" : "Acesso à plataforma" }),
+    h("h2", { texto: cad ? "Cadastre-se grátis" : "Entre na sua conta" }),
+    h("p", { class: "ajuda", texto: cad ? "Quem se cadastra aqui entra como participante." : "Use o e-mail informado no cadastro." }),
+    cad ? campo("Nome", nome) : null,
+    campo("E-mail", email),
+    campo("Senha", senha, cad ? "Mínimo de 8 caracteres, com letras e números." : null),
+    botao,
+    h("p", { class: "troca" }, cad ? "Já possui conta? " : "Ainda não possui conta? ",
+      h("a", { href: cad ? "#/entrar" : "#/cadastrar", texto: cad ? "Entrar" : "Cadastre-se" })));
+
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    botao.disabled = true;
+    try {
+      if (cad) {
+        if (!nome.value.trim()) throw new Error("Informe seu nome.");
+        await chamar("/api/usuarios", { method: "POST", body: JSON.stringify({ nome: nome.value, email: email.value, senha: senha.value }) });
+      }
+      await entrar(email.value, senha.value);
+    } catch (e) { aviso(e.message, "erro"); botao.disabled = false; }
+  });
+
+  raiz.append(h("div", { class: "acesso" },
+    h("div", { class: "lado" }, h("span", { class: "selo", texto: "Área segura" }),
+      h("h2", { texto: cad ? "Participe de eventos de verdade." : "Bem-vindo de volta." }),
+      h("p", { texto: "Acompanhe inscrições, agenda, frequência e avaliações em uma experiência integrada." })),
+    form));
+}
+
+async function entrar(email, senha) {
+  const r = await chamar("/api/sessoes", { method: "POST", body: JSON.stringify({ email, senha }) });
+  token = r.token;
+  usuario = { id: r.id, nome: r.nome, email: r.email, perfil: r.perfil };
+  salvarSessao();
+  aviso("Login ok. Você entrou como " + r.perfil + ".");
+  const temDestino = rotaAposLogin && rotaAposLogin !== "#/" && rotaAposLogin !== "#" && !/entrar|cadastrar/.test(rotaAposLogin);
+  const destino = temDestino ? rotaAposLogin : (ehGestor() ? "#/painel" : "#/minha-area");
+  rotaAposLogin = null;
+  if (location.hash === destino) renderizar(); else location.hash = destino;
+}
+
+// ============================ participante ============================
+
+function abas(lista, atual, base) {
+  return h("nav", { class: "abas" }, lista.map(([id, rotulo]) =>
+    h("a", { class: id === atual ? "ativa" : "", href: base + (id === lista[0][0] && base === "#/minha-area/" ? "agenda" : id), texto: rotulo })));
+}
+
+async function telaMinhaArea(raiz, tab) {
+  if (!exigirLogin(raiz, false)) return;
+  raiz.append(h("div", { class: "pag-topo" }, h("div", { class: "kicker", texto: "Participante" }),
+    h("h1", { texto: "Olá, " + usuario.nome.split(" ")[0] }), h("p", { texto: "Sua agenda, seu QR de presença e seus certificados." })));
+  raiz.append(abas([["agenda", "Minha agenda"], ["qr", "Meu QR de presença"]], tab, "#/minha-area/"));
+  if (tab === "qr") await abaQr(raiz); else await abaAgenda(raiz);
+}
+
+async function abaAgenda(raiz) {
+  const itens = await chamar("/api/agenda");
+  const card = h("div", { class: "card" }, h("h2", { texto: "Minha agenda" }),
+    h("p", { class: "ajuda", texto: "Atividades em que você está inscrito, em ordem de horário." }));
+  if (itens.length === 0) {
+    card.append(h("div", { class: "vazio" }, h("h3", { texto: "Sua agenda está vazia" }), h("p", { texto: "Escolha um evento e inscreva-se nas atividades." }),
+      h("a", { class: "btn", href: "#/", texto: "Explorar eventos" })));
+    raiz.append(card); return;
+  }
+  const presencas = await Promise.all(itens.map(i =>
+    chamar("/api/frequencia/" + i.inscricaoId + "/situacao").then(r => r.presente).catch(() => null)));
+  itens.forEach((i, n) => {
+    const d = dt(i.inicio);
+    const pres = presencas[n];
+    card.append(h("div", { class: "ag-linha" },
+      h("div", { class: "dia-box" }, h("b", { texto: d.getDate() }), h("span", { texto: MESES[d.getMonth()].slice(0, 3) })),
+      h("div", {}, h("div", { class: "t", style: "font-weight:600", texto: i.titulo }),
+        h("div", { class: "s", style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.84rem;margin-top:5px" },
+          h("span", { class: "etiqueta", texto: TIPOS[i.tipo] || i.tipo }),
+          h("span", { texto: fmtHora(i.inicio) + " às " + fmtHora(i.fim) }),
+          pres === null ? null : h("span", { class: "etiqueta " + (pres ? "verde" : "amar"), texto: pres ? "Presença validada" : "Presença pendente" })),
+        h("div", { style: "margin-top:6px;font-size:.8rem;color:var(--muted)" }, blocoId("ID da inscrição", i.inscricaoId))),
+      h("div", { class: "acoes" }, h("button", { class: "btn sec mini", type: "button", onclick: () => baixarCertificado(i) }, icone("baixar", 14), "Emitir certificado"))));
+  });
+  raiz.append(card);
+}
+
+// RF-33 / CA-08: elegível baixa o PDF; inelegível vê a justificativa.
+async function baixarCertificado(item) {
+  try {
+    const e = await chamar("/api/atividades/" + item.atividadeId + "/certificado/elegibilidade");
+    if (!e.elegivel) { aviso("Certificado indisponível: " + e.justificativa, "erro"); return; }
+    const r = await buscarArquivo("/api/atividades/" + item.atividadeId + "/certificado");
+    baixarBlob(await r.blob(), "certificado.pdf");
+    aviso("Certificado de “" + item.titulo + "” baixado.");
+  } catch (err) { aviso(err.message, "erro"); }
+}
+
+async function abaQr(raiz) {
+  const area = h("div", { id: "meu-qrcode" });
+  const texto = h("div", { class: "cod-qr" });
+  async function gerar() {
+    try {
+      const r = await chamar("/api/frequencia/meu-codigo");
+      area.textContent = ""; texto.textContent = "";
+      if (typeof qrcode === "function") {
+        const qr = qrcode(0, "M"); qr.addData(r.codigo); qr.make();
+        area.innerHTML = qr.createSvgTag(4);   // SVG da biblioteca local (vendor/qrcode.js)
+      }
+      texto.append(blocoId("Código", r.codigo));
+    } catch (e) { aviso(e.message, "erro"); }
+  }
+  raiz.append(h("div", { class: "card" }, h("h2", { texto: "Meu código de presença (QR)" }),
+    h("p", { class: "ajuda", texto: "Mostre este QR ao organizador. O texto abaixo dele é o mesmo código, caso o organizador prefira colar." }),
+    h("div", { class: "qr-box" }, h("div", { class: "qr-moldura" }, area), h("div", {}, texto,
+      h("div", { class: "linha-botoes" }, h("button", { class: "btn sec", type: "button", texto: "Gerar novo código", onclick: gerar }))))));
+  await gerar();
+}
+
+// ============================ painel do organizador ============================
+
+const org = { eventos: [], eventoId: null, atividades: [], atividadeId: null };
+const eventoAtual = () => org.eventos.find(e => e.id === org.eventoId) || null;
+
+async function telaPainel(raiz, tab) {
+  if (!exigirLogin(raiz, true)) return;
+  org.eventos = await chamar("/api/meus-eventos");
+  if (!eventoAtual()) org.eventoId = org.eventos.length ? org.eventos[0].id : null;
+
+  raiz.append(h("div", { class: "pag-topo" }, h("div", { class: "kicker", texto: usuario.perfil === "ADMINISTRADOR" ? "Administrador" : "Organizador" }),
+    h("h1", { texto: "Painel de eventos" }),
+    h("p", { texto: usuario.perfil === "ADMINISTRADOR" ? "Você vê e gerencia os eventos de todos os organizadores." : "Crie eventos, monte a programação, registre presenças e baixe relatórios." })));
+  raiz.append(abas([["eventos", "Meus eventos"], ["novo", "Novo evento"], ["atividades", "Atividades"], ["presenca", "Presença"], ["relatorios", "Relatórios"]], tab, "#/painel/"));
+
+  if (tab === "novo") { abaNovoEvento(raiz); return; }
+  if (tab === "eventos") { abaMeusEventos(raiz); return; }
+  if (org.eventos.length === 0) {
+    raiz.append(vazio("Crie um evento primeiro", "Atividades, presenças e relatórios pertencem a um evento.", "Criar evento", "#/painel/novo")); return;
+  }
+  // contexto: evento (e atividade, nas abas que precisam dela)
+  const precisaAtividade = tab !== "atividades";
+  const selEvento = h("select", {}, org.eventos.map(e => h("option", { value: e.id, selected: e.id === org.eventoId, texto: e.titulo + " — " + ESTADOS[e.estado][0] })));
+  selEvento.addEventListener("change", () => { org.eventoId = selEvento.value; org.atividadeId = null; renderizar(); });
+  const ctx = h("div", { class: "contexto" + (precisaAtividade ? "" : " um") }, campo("Evento", selEvento));
+  org.atividades = await chamar("/api/eventos/" + org.eventoId + "/atividades");
+  if (!org.atividades.find(a => a.id === org.atividadeId)) org.atividadeId = org.atividades.length ? org.atividades[0].id : null;
+  if (precisaAtividade) {
+    const selAtiv = h("select", {}, org.atividades.length
+      ? org.atividades.map(a => h("option", { value: a.id, selected: a.id === org.atividadeId, texto: a.titulo + " (" + fmtDataHora(a.inicio) + ")" }))
+      : [h("option", { value: "", texto: "(este evento ainda não tem atividades)" })]);
+    selAtiv.addEventListener("change", () => { org.atividadeId = selAtiv.value; renderizar(); });
+    ctx.append(campo("Atividade", selAtiv));
+  }
+  raiz.append(ctx);
+
+  if (tab === "atividades") abaAtividades(raiz);
+  else if (!org.atividadeId) raiz.append(vazio("Cadastre uma atividade", "Presença e relatórios são por atividade.", "Cadastrar atividade", "#/painel/atividades"));
+  else if (tab === "presenca") await abaPresenca(raiz);
+  else if (tab === "relatorios") abaRelatorios(raiz);
+}
+
+function abaMeusEventos(raiz) {
+  const card = h("div", { class: "card" }, h("h2", { texto: "Meus eventos" }),
+    h("p", { class: "ajuda", texto: "Todo evento nasce como rascunho. Publique para ele aparecer no site e abrir inscrições." }));
+  if (org.eventos.length === 0) {
+    card.append(h("div", { class: "vazio" }, h("h3", { texto: "Você ainda não criou nenhum evento" }), h("p", { texto: "Comece criando o primeiro." }),
+      h("a", { class: "btn", href: "#/painel/novo", texto: "Criar meu primeiro evento" })));
+    raiz.append(card); return;
+  }
+  org.eventos.forEach(e => {
+    const [rot, cor] = ESTADOS[e.estado];
+    card.append(h("div", { class: "lista-linha" },
+      h("div", {}, h("div", { class: "t" }, e.titulo, " ", h("span", { class: "etiqueta " + cor, texto: rot })),
+        h("div", { class: "s" }, h("span", { class: "meta" }, icone("data", 14), fmtPeriodo(e.inicio, e.fim)),
+          e.local ? h("span", { class: "meta" }, icone("pin", 14), e.local) : null)),
+      h("div", { class: "acoes" },
+        h("button", { class: "btn sec mini", type: "button", texto: "Atividades", onclick: () => { org.eventoId = e.id; location.hash = "#/painel/atividades"; } }),
+        e.estado === "RASCUNHO" ? h("button", { class: "btn mini", type: "button", texto: "Publicar", onclick: () => mudarEstado(e, "publicar") }) : null,
+        e.estado === "PUBLICADO" ? h("a", { class: "btn sec mini", href: "#/evento/" + e.id, texto: "Ver no site" }) : null,
+        e.estado === "PUBLICADO" ? h("button", { class: "btn perigo mini", type: "button", texto: "Encerrar", onclick: () => mudarEstado(e, "encerrar") }) : null)));
+  });
+  raiz.append(card);
+}
+
+async function mudarEstado(evento, acao) {
+  if (acao === "encerrar" && !confirm("Encerrar “" + evento.titulo + "”? Ele sai do site e não poderá ser reaberto.")) return;
+  try {
+    await chamar("/api/eventos/" + evento.id + "/" + acao, { method: "POST", body: "{}" });
+    aviso(acao === "publicar" ? "Evento publicado! Já aparece no site." : "Evento encerrado.");
+    renderizar();
+  } catch (e) { aviso(e.message, "erro"); }
+}
+
+function abaNovoEvento(raiz) {
+  const titulo = h("input", { type: "text", placeholder: "Ex.: Semana de Tecnologia 2027", maxlength: 150 });
+  const descricao = h("textarea", { placeholder: "Conte o que é o evento, para quem é e o que vai acontecer." });
+  const inicio = h("input", { type: "datetime-local", value: paraInput(amanha(8)) });
+  const fim = h("input", { type: "datetime-local", value: paraInput(amanha(18)) });
+  const local = h("input", { type: "text", placeholder: "Ex.: Auditório Principal — Campus Central" });
+  const botao = h("button", { class: "btn", type: "submit", texto: "Criar evento" });
+  const form = h("form", { class: "card", novalidate: true }, h("h2", { texto: "Novo evento" }),
+    h("p", { class: "ajuda", texto: "Ele será criado como rascunho: só você o vê até publicar." }),
+    campo("Título *", titulo), campo("Descrição", descricao),
+    h("div", { class: "grade-2" }, campo("Início *", inicio), campo("Fim *", fim)),
+    campo("Local ou modalidade", local, "Endereço, sala ou link do evento online."),
+    h("div", { class: "linha-botoes" }, botao, h("a", { class: "btn sec", href: "#/painel", texto: "Cancelar" })));
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    try {
+      if (!titulo.value.trim()) throw new Error("Informe o título do evento.");
+      if (!inicio.value || !fim.value) throw new Error("Informe as datas de início e fim.");
+      if (fim.value <= inicio.value) throw new Error("O fim do evento deve ser depois do início.");
+      botao.disabled = true;
+      const criado = await chamar("/api/eventos", { method: "POST", body: JSON.stringify({
+        titulo: titulo.value.trim(), descricao: descricao.value.trim(), inicio: inicio.value, fim: fim.value, local: local.value.trim() }) });
+      org.eventoId = criado.id;
+      aviso("Evento criado como rascunho. Agora cadastre as atividades e depois publique.");
+      location.hash = "#/painel/atividades";
+    } catch (e) { aviso(e.message, "erro"); botao.disabled = false; }
+  });
+  raiz.append(form);
+}
+
+function abaAtividades(raiz) {
+  const ev = eventoAtual();
+  if (ev.estado === "RASCUNHO") {
+    raiz.append(h("div", { class: "aviso-estado", style: "display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap" },
+      h("span", { texto: "Este evento é um rascunho. Quando a programação estiver pronta, publique para abrir as inscrições." }),
+      h("button", { class: "btn mini", type: "button", texto: "Publicar agora", onclick: () => mudarEstado(ev, "publicar") })));
+  }
+  const lista = h("div", { class: "card" }, h("h2", { texto: "Programação de “" + ev.titulo + "”" }));
+  if (org.atividades.length === 0) lista.append(h("p", { class: "ajuda", texto: "Nenhuma atividade ainda. Cadastre a primeira no formulário abaixo." }));
+  org.atividades.forEach(a => lista.append(h("div", { class: "lista-linha" },
+    h("div", {}, h("div", { class: "t", texto: a.titulo }),
+      h("div", { class: "s" }, h("span", { class: "etiqueta", texto: TIPOS[a.tipo] || a.tipo }), fmtDataHora(a.inicio) + " → " + fmtHora(a.fim),
+        h("span", { texto: a.limiteVagas == null ? "Sem limite de vagas" : a.totalInscritos + " / " + a.limiteVagas + " inscritos" }))),
+    h("div", { class: "acoes" }, blocoId("ID", a.id)))));
+  raiz.append(lista);
+
+  const ultimoFim = org.atividades.length ? dt(org.atividades[org.atividades.length - 1].fim) : dt(ev.inicio);
+  const ini = new Date(ultimoFim), fimA = new Date(ultimoFim); fimA.setHours(fimA.getHours() + 1);
+  const titulo = h("input", { type: "text", placeholder: "Ex.: Palestra de abertura" });
+  const tipo = h("select", {}, Object.entries(TIPOS).map(([v, r]) => h("option", { value: v, texto: r })));
+  const inicio = h("input", { type: "datetime-local", value: paraInput(ini) });
+  const fim = h("input", { type: "datetime-local", value: paraInput(fimA) });
+  const vagas = h("input", { type: "number", min: 1, placeholder: "Sem limite" });
+  const botao = h("button", { class: "btn", type: "submit" }, icone("mais", 16), "Adicionar atividade");
+  const form = h("form", { class: "card", novalidate: true }, h("h2", { texto: "Nova atividade" }),
+    h("p", { class: "ajuda", texto: "A atividade entra no cronograma do evento escolhido acima." }),
+    campo("Título *", titulo),
+    h("div", { class: "grade-2" }, campo("Tipo", tipo), campo("Vagas", vagas, "Deixe em branco para não limitar.")),
+    h("div", { class: "grade-2" }, campo("Início *", inicio), campo("Fim *", fim)),
+    h("div", { class: "linha-botoes" }, botao));
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      if (!titulo.value.trim()) throw new Error("Informe o título da atividade.");
+      if (!inicio.value || !fim.value) throw new Error("Informe início e fim.");
+      if (fim.value <= inicio.value) throw new Error("O fim deve ser depois do início.");
+      const corpo = { titulo: titulo.value.trim(), tipo: tipo.value, inicio: inicio.value, fim: fim.value };
+      if (vagas.value.trim() !== "") {
+        if (!(Number(vagas.value) >= 1)) throw new Error("Vagas deve ser um número maior que zero.");
+        corpo.vagas = Number(vagas.value);
+      }
+      botao.disabled = true;
+      await chamar("/api/eventos/" + org.eventoId + "/atividades", { method: "POST", body: JSON.stringify(corpo) });
+      aviso("Atividade adicionada.");
+      renderizar();
+    } catch (err) { aviso(err.message, "erro"); botao.disabled = false; }
+  });
+  raiz.append(form);
+}
+
+async function abaPresenca(raiz) {
+  // ---- QR ----
+  const codigo = h("input", { type: "text", autocomplete: "off", placeholder: "Cole o código mostrado abaixo do QR do participante" });
+  const tipoQr = h("select", {}, h("option", { value: "CHECK_IN", texto: "Entrada" }), h("option", { value: "CHECK_OUT", texto: "Saída" }));
+  const resQr = h("p", { class: "resultado" });
+  raiz.append(h("div", { class: "card" }, h("h2", { texto: "Registrar presença pelo QR" }),
+    h("p", { class: "ajuda", texto: "O participante gera o QR em “Minha área”. Cole aqui o código que aparece abaixo dele." }),
+    campo("Código do QR", codigo), campo("Tipo", tipoQr),
+    h("div", { class: "linha-botoes" }, h("button", { class: "btn", type: "button", texto: "Registrar via QR", onclick: async () => {
+      try {
+        const corpo = { codigo: codigo.value.trim(), atividadeId: exigirUuid(org.atividadeId, "Atividade"), tipo: tipoQr.value };
+        if (!corpo.codigo) throw new Error("Cole o código do QR do participante.");
+        await chamar("/api/frequencia/checkin", { method: "POST", body: JSON.stringify(corpo) });
+        resultado(resQr, "Presença registrada (" + (corpo.tipo === "CHECK_IN" ? "entrada" : "saída") + ")!");
+        codigo.value = "";
+      } catch (e) { resultado(resQr, e.message, "erro"); }
+    } })), resQr));
+
+  // ---- manual ----
+  const selPart = h("select", {}, h("option", { value: "", texto: "(carregando inscritos…)" }));
+  const colado = h("input", { type: "text", autocomplete: "off", placeholder: "opcional" });
+  const resMan = h("p", { class: "resultado" });
+  async function carregarInscritos() {
+    try {
+      const r = await buscarArquivo("/api/atividades/" + exigirUuid(org.atividadeId, "Atividade") + "/relatorio/inscricoes");
+      const linhas = (await r.text()).replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim()).slice(1);
+      selPart.textContent = "";
+      linhas.forEach(l => {                       // colunas: atividade;participanteId;nome;email;situacao
+        const c = l.split(";").map(x => x.replace(/^"|"$/g, ""));
+        if (c.length >= 5) selPart.append(h("option", { value: c[1], texto: c[2] + " — " + c[3] + " (" + c[4] + ")" }));
+      });
+      if (!selPart.children.length) selPart.append(h("option", { value: "", texto: "(ninguém inscrito nesta atividade)" }));
+      resultado(resMan, linhas.length + " inscrito(s) carregado(s).");
+    } catch (e) { resultado(resMan, e.message, "erro"); }
+  }
+  raiz.append(h("div", { class: "card" }, h("h2", { texto: "Lançamento manual (sem QR)" }),
+    h("p", { class: "ajuda", texto: "Escolha o participante na lista de inscritos da atividade." }),
+    campo("Participante", selPart), campo("ou cole o ID do participante", colado),
+    h("div", { class: "linha-botoes" },
+      h("button", { class: "btn", type: "button", texto: "Registrar manualmente", onclick: async () => {
+        try {
+          const corpo = { participanteId: exigirUuid(colado.value.trim() || selPart.value, "Participante"), atividadeId: exigirUuid(org.atividadeId, "Atividade") };
+          await chamar("/api/frequencia/manual", { method: "POST", body: JSON.stringify(corpo) });
+          resultado(resMan, "Presença registrada manualmente!");
+        } catch (e) { resultado(resMan, e.message, "erro"); }
+      } }),
+      h("button", { class: "btn sec", type: "button", texto: "Atualizar lista de inscritos", onclick: carregarInscritos })), resMan));
+
+  // ---- situação ----
+  const idInsc = h("input", { type: "text", autocomplete: "off", placeholder: "ID da inscrição (o participante o vê na agenda)" });
+  const resSit = h("p", { class: "resultado" });
+  raiz.append(h("div", { class: "card" }, h("h2", { texto: "Consultar situação de presença" }),
+    campo("ID da inscrição", idInsc),
+    h("div", { class: "linha-botoes" }, h("button", { class: "btn sec", type: "button", texto: "Consultar", onclick: async () => {
+      try {
+        const r = await chamar("/api/frequencia/" + exigirUuid(idInsc.value, "ID da inscrição") + "/situacao");
+        resultado(resSit, r.presente ? "Presente" : "Ainda não presente");
+      } catch (e) { resultado(resSit, e.message, "erro"); }
+    } })), resSit));
+  carregarInscritos();
+}
+
+function abaRelatorios(raiz) {
+  const res = h("p", { class: "resultado" });
+  const baixar = tipo => async () => {
+    try {
+      const r = await buscarArquivo("/api/atividades/" + exigirUuid(org.atividadeId, "Atividade") + "/relatorio/" + tipo);
+      baixarBlob(await r.blob(), "relatorio_" + tipo + ".csv");
+      resultado(res, "Relatório baixado.");
+    } catch (e) { resultado(res, e.message, "erro"); }
+  };
+  raiz.append(h("div", { class: "card" }, h("h2", { texto: "Relatórios (CSV)" }),
+    h("p", { class: "ajuda", texto: "Baixa o relatório da atividade escolhida acima." }),
+    h("div", { class: "linha-botoes" },
+      h("button", { class: "btn sec", type: "button", onclick: baixar("inscricoes") }, icone("baixar", 15), "Relatório de inscritos"),
+      h("button", { class: "btn sec", type: "button", onclick: baixar("frequencia") }, icone("baixar", 15), "Relatório de frequência")), res));
+}
+
+// ============================ início do app ============================
+
+carregarSessao();
+if (!location.hash) location.hash = "#/";
+renderizar();
+</script>
+</body>
+</html>

@@ -393,6 +393,137 @@ class ServidorApiTest {
         assertEquals(403, resp.statusCode());
     }
 
+    // ---------------- RF-33 / CA-08: certificado ----------------
+
+    @Test
+    void participanteComPresencaBaixaCertificadoEQualquerUmVerificaOCodigo() throws Exception {
+        post("/api/usuarios", "{\"nome\":\"Cecília Prado\",\"email\":\"cecilia.cert@teste.com\",\"senha\":\"Senha123\"}", null);
+        String[] cecilia = loginComId("cecilia.cert@teste.com", "Senha123");
+        String atividadeId = novaAtividadeSemLimiteDeVaga("Palestra do certificado");
+        post("/api/inscricoes", "{\"atividadeId\":\"" + atividadeId + "\"}", cecilia[1]);
+        String tokenOrganizador = tokenDe("organizadora@teste.com", "Senha123");
+        post("/api/frequencia/manual",
+                "{\"participanteId\":\"" + cecilia[0] + "\",\"atividadeId\":\"" + atividadeId + "\"}", tokenOrganizador);
+
+        HttpResponse<String> elegibilidade = get("/api/atividades/" + atividadeId + "/certificado/elegibilidade", cecilia[1]);
+        assertEquals(200, elegibilidade.statusCode());
+        assertTrue(elegibilidade.body().contains("\"elegivel\":true"), elegibilidade.body());
+
+        HttpResponse<String> pdf = get("/api/atividades/" + atividadeId + "/certificado", cecilia[1]);
+        assertEquals(200, pdf.statusCode());
+        assertEquals("application/pdf", pdf.headers().firstValue("Content-Type").orElse(""));
+        assertTrue(pdf.body().startsWith("%PDF-"));
+        String disposicao = pdf.headers().firstValue("Content-Disposition").orElse("");
+        String codigo = disposicao.replaceAll(".*certificado-([0-9A-F-]+)\\.pdf.*", "$1");
+
+        // verificação pública: sem token
+        HttpResponse<String> verificacao = get("/api/certificados/" + codigo + "/verificacao", null);
+        assertEquals(200, verificacao.statusCode(), verificacao.body());
+        assertTrue(verificacao.body().contains("\"valido\":true"));
+        assertTrue(verificacao.body().contains("Cecília Prado"));
+        assertTrue(verificacao.body().contains("Palestra do certificado"));
+    }
+
+    @Test
+    void participanteSemPresencaVeJustificativaENaoBaixaCertificado() throws Exception {
+        post("/api/usuarios", "{\"nome\":\"Davi\",\"email\":\"davi.cert@teste.com\",\"senha\":\"Senha123\"}", null);
+        String[] davi = loginComId("davi.cert@teste.com", "Senha123");
+        String atividadeId = novaAtividadeSemLimiteDeVaga("Palestra sem presença");
+        post("/api/inscricoes", "{\"atividadeId\":\"" + atividadeId + "\"}", davi[1]);
+
+        HttpResponse<String> elegibilidade = get("/api/atividades/" + atividadeId + "/certificado/elegibilidade", davi[1]);
+        assertEquals(200, elegibilidade.statusCode());
+        assertTrue(elegibilidade.body().contains("\"elegivel\":false"), elegibilidade.body());
+        assertTrue(elegibilidade.body().contains("presença não foi validada"));
+
+        assertEquals(400, get("/api/atividades/" + atividadeId + "/certificado", davi[1]).statusCode());
+    }
+
+    @Test
+    void certificadoExigeLoginEVerificacaoDeCodigoInventadoDa404() throws Exception {
+        String atividadeId = novaAtividadeSemLimiteDeVaga("Palestra qualquer");
+        assertEquals(401, get("/api/atividades/" + atividadeId + "/certificado", null).statusCode());
+        assertEquals(404, get("/api/certificados/0000-0000-0000-0000/verificacao", null).statusCode());
+    }
+
+    // ---------------- painel do organizador: criar, publicar e listar eventos ----------------
+
+    private String criarEvento(String token, String titulo) throws Exception {
+        HttpResponse<String> resp = post("/api/eventos",
+                "{\"titulo\":\"" + titulo + "\",\"descricao\":\"d\",\"inicio\":\"2027-03-10T08:00\","
+                        + "\"fim\":\"2027-03-10T18:00\",\"local\":\"Auditório\"}", token);
+        assertEquals(201, resp.statusCode(), resp.body());
+        return (String) Json.decodeObjeto(resp.body()).get("id");
+    }
+
+    @Test
+    void organizadorCriaEventoVeNoPainelMasPublicoSoVeDepoisDePublicar() throws Exception {
+        String token = tokenDe("organizadora@teste.com", "Senha123");
+        String id = criarEvento(token, "Congresso do Painel");
+
+        assertFalse(get("/api/eventos", null).body().contains("Congresso do Painel"), "rascunho não é público");
+        HttpResponse<String> meus = get("/api/meus-eventos", token);
+        assertEquals(200, meus.statusCode());
+        assertTrue(meus.body().contains("Congresso do Painel"));
+        assertTrue(meus.body().contains("\"estado\":\"RASCUNHO\""));
+
+        HttpResponse<String> publicado = post("/api/eventos/" + id + "/publicar", "{}", token);
+        assertEquals(200, publicado.statusCode(), publicado.body());
+        assertTrue(publicado.body().contains("\"estado\":\"PUBLICADO\""));
+        assertTrue(get("/api/eventos", null).body().contains("Congresso do Painel"));
+
+        HttpResponse<String> encerrado = post("/api/eventos/" + id + "/encerrar", "{}", token);
+        assertEquals(200, encerrado.statusCode(), encerrado.body());
+        assertFalse(get("/api/eventos", null).body().contains("Congresso do Painel"));
+        assertEquals(400, post("/api/eventos/" + id + "/publicar", "{}", token).statusCode(), "encerrado não reabre");
+    }
+
+    @Test
+    void soODonoOuAdminMudaEstadoEPainelEhRestritoAQuemGerencia() throws Exception {
+        String dono = tokenDe("organizadora@teste.com", "Senha123");
+        String id = criarEvento(dono, "Evento do Dono");
+
+        usuarios.salvar(new domain.model.Usuario(null, "Outro Organizador", new domain.vo.Email("outro.org@teste.com"),
+                new BCryptPasswordHasher().hash("Senha123"), domain.model.Usuario.Perfil.ORGANIZADOR));
+        usuarios.salvar(new domain.model.Usuario(null, "Admin Teste", new domain.vo.Email("admin.painel@teste.com"),
+                new BCryptPasswordHasher().hash("Senha123"), domain.model.Usuario.Perfil.ADMINISTRADOR));
+        String outro = tokenDe("outro.org@teste.com", "Senha123");
+        String admin = tokenDe("admin.painel@teste.com", "Senha123");
+        post("/api/usuarios", "{\"nome\":\"Paula\",\"email\":\"paula.painel@teste.com\",\"senha\":\"Senha123\"}", null);
+        String participante = tokenDe("paula.painel@teste.com", "Senha123");
+
+        assertEquals(403, post("/api/eventos/" + id + "/publicar", "{}", outro).statusCode());
+        assertEquals(403, post("/api/eventos/" + id + "/publicar", "{}", participante).statusCode());
+        assertEquals(401, post("/api/eventos/" + id + "/publicar", "{}", null).statusCode());
+        assertEquals(404, post("/api/eventos/" + UUID.randomUUID() + "/publicar", "{}", dono).statusCode());
+
+        assertFalse(get("/api/meus-eventos", outro).body().contains("Evento do Dono"), "organizador só vê os seus");
+        assertTrue(get("/api/meus-eventos", admin).body().contains("Evento do Dono"), "admin vê todos");
+        assertEquals(403, get("/api/meus-eventos", participante).statusCode());
+        assertEquals(401, get("/api/meus-eventos", null).statusCode());
+
+        assertEquals(200, post("/api/eventos/" + id + "/publicar", "{}", admin).statusCode());
+    }
+
+    @Test
+    void atividadeInformaLimiteETotalDeInscritosEAgendaTrazOIdDaInscricao() throws Exception {
+        String token = tokenDe("organizadora@teste.com", "Senha123");
+        String eventoId = criarEvento(token, "Evento com vagas");
+        HttpResponse<String> criada = post("/api/eventos/" + eventoId + "/atividades",
+                "{\"titulo\":\"Oficina limitada\",\"tipo\":\"OFICINA\",\"inicio\":\"2027-03-10T09:00\","
+                        + "\"fim\":\"2027-03-10T11:00\",\"vagas\":5}", token);
+        assertEquals(201, criada.statusCode(), criada.body());
+        assertTrue(criada.body().contains("\"limiteVagas\":5"));
+        assertTrue(criada.body().contains("\"totalInscritos\":0"));
+        String atividadeId = (String) Json.decodeObjeto(criada.body()).get("id");
+
+        post("/api/usuarios", "{\"nome\":\"Rui\",\"email\":\"rui.painel@teste.com\",\"senha\":\"Senha123\"}", null);
+        String rui = tokenDe("rui.painel@teste.com", "Senha123");
+        post("/api/inscricoes", "{\"atividadeId\":\"" + atividadeId + "\"}", rui);
+        HttpResponse<String> agenda = get("/api/agenda", rui);
+        assertTrue(agenda.body().contains("\"inscricaoId\":\""), agenda.body());
+    }
+
     // ---------------- auxiliares ----------------
 
     /** Loga e devolve [id, token] — o token é opaco de propósito, então o id vem do próprio login. */

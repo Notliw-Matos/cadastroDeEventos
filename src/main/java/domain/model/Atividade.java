@@ -6,6 +6,7 @@ import domain.exception.VagasEsgotadasException;
 import domain.vo.IntervaloTempo;
 import domain.vo.Vagas;
 
+import java.util.List;
 import java.util.UUID;
 
 public class Atividade {
@@ -74,6 +75,11 @@ public class Atividade {
             throw new EstadoInvalidoException("Não há inscritos para remover desta atividade.");
         }
         this.totalInscritos--;
+    }
+
+    /** RF-23: os registros contam como presença segundo o critério DESTA atividade (RN-09). */
+    public boolean presencaValida(List<RegistroPresenca> registros) {
+        return criterioFrequencia.validador().isPresencaValida(registros);
     }
 
     /** RN-07: conflito de horário entre duas atividades. */

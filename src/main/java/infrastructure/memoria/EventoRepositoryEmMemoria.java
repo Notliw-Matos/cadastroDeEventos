@@ -32,6 +32,20 @@ public class EventoRepositoryEmMemoria implements EventoRepository {
         return resultado;
     }
 
+    @Override
+    public List<Evento> listarPorOrganizador(UUID organizadorId) {
+        List<Evento> resultado = new ArrayList<>();
+        for (Evento e : porId.values()) {
+            if (e.getOrganizadorId().equals(organizadorId)) resultado.add(e);
+        }
+        return resultado;
+    }
+
+    @Override
+    public List<Evento> listarTodos() {
+        return new ArrayList<>(porId.values());
+    }
+
     public int total() {
         return porId.size();
     }

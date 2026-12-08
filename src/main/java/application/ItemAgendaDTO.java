@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ItemAgendaDTO {
+    private final UUID inscricaoId;
     private final UUID atividadeId;
     private final String titulo;
     private final String tipo;
@@ -15,7 +16,8 @@ public final class ItemAgendaDTO {
     private final String fim;
     private final String situacaoInscricao;
 
-    private ItemAgendaDTO(UUID atividadeId, String titulo, String tipo, String inicio, String fim, String situacaoInscricao) {
+    private ItemAgendaDTO(UUID inscricaoId, UUID atividadeId, String titulo, String tipo, String inicio, String fim, String situacaoInscricao) {
+        this.inscricaoId = inscricaoId;
         this.atividadeId = atividadeId;
         this.titulo = titulo;
         this.tipo = tipo;
@@ -25,7 +27,7 @@ public final class ItemAgendaDTO {
     }
 
     public static ItemAgendaDTO de(Atividade atividade, Inscricao inscricao) {
-        return new ItemAgendaDTO(atividade.getId(), atividade.getTitulo(), atividade.getTipo().name(),
+        return new ItemAgendaDTO(inscricao.getId(), atividade.getId(), atividade.getTitulo(), atividade.getTipo().name(),
                 atividade.getIntervalo().getInicio().toString(), atividade.getIntervalo().getFim().toString(),
                 inscricao.getSituacao().name());
     }
@@ -36,6 +38,7 @@ public final class ItemAgendaDTO {
 
     public Map<String, Object> paraMapa() {
         Map<String, Object> mapa = new LinkedHashMap<>();
+        mapa.put("inscricaoId", inscricaoId.toString());
         mapa.put("atividadeId", atividadeId.toString());
         mapa.put("titulo", titulo);
         mapa.put("tipo", tipo);

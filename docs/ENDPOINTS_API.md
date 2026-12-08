@@ -145,3 +145,19 @@ Colunas: `atividade;participanteId;nome;totalMarcacoes;presente`
 | 403 | Token válido, mas sem permissão para esta operação |
 | 404 | Recurso não encontrado ou rota inexistente |
 | 500 | Erro interno (ver log do servidor) |
+
+## Gestão de eventos (organizador/administrador)
+
+| Método | Rota | Quem | Descrição |
+|---|---|---|---|
+| GET | `/api/meus-eventos` | ORGANIZADOR (seus eventos) / ADMINISTRADOR (todos) | Lista eventos com `estado` (RASCUNHO, PUBLICADO, ENCERRADO). |
+| POST | `/api/eventos/{id}/publicar` | dono do evento ou ADMINISTRADOR | RASCUNHO → PUBLICADO. Retorna o evento. |
+| POST | `/api/eventos/{id}/encerrar` | dono do evento ou ADMINISTRADOR | PUBLICADO → ENCERRADO. Retorna o evento. |
+
+Erros: 401 sem token, 403 sem permissão, 404 evento inexistente, 400 transição inválida (ex.: publicar um evento encerrado).
+
+Campos novos (aditivos, sem quebrar clientes antigos):
+- Atividade: `limiteVagas` (null = sem limite) e `totalInscritos`.
+- Item da agenda (`/api/agenda`): `inscricaoId`.
+
+Certificados (já documentados na seção de certificados): `/api/atividades/{id}/certificado`, `/api/atividades/{id}/certificado/elegibilidade`, `/api/certificados/{codigo}/verificacao`.

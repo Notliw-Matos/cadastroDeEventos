@@ -35,8 +35,8 @@ Exigida pela seção 11.3 da especificação. Status: M = obrigatório, D = dese
 | RF-29 Relatório inscrições | M | ROO-07,08 | `RelatorioInscricoes`, `GerarRelatorioUseCase` | `GerarRelatorioUseCaseTest`, `ServidorApiTest.relatorioInscricoesRetornaCsv`, CA-07 | ✔ Pronto |
 | RF-30 Relatório frequência | M | ROO-07,08 | `RelatorioFrequencia`, `GerarRelatorioUseCase` | `GerarRelatorioUseCaseTest`, `ServidorApiTest.relatorioFrequenciaRetornaCsv`, CA-07 | ✔ Pronto |
 | RF-31 Exportar relatório | M | ROO-07 | `RelatorioExportavel.toCsv()`, Content-Disposition header | `GerarRelatorioUseCaseTest.relatorioInscricoesContemParticipante` | ✔ Pronto |
-| RF-32 Critério certificado | D | — | Não implementado | — | — |
-| RF-33 Gerar certificado PDF | D | — | Não implementado | — | — |
+| RF-32 Critério certificado | D | ROO-05 | Elegibilidade = presença válida na atividade, pelo critério de frequência dela (`Atividade.presencaValida`, `EmitirCertificadoUseCase.consultarElegibilidade`) | `EmitirCertificadoUseCaseTest` | ✔ Parcial⁴ |
+| RF-33 Gerar certificado PDF | D | ROO-05,07 | `Certificado`, `EmitirCertificadoUseCase`, `GeradorCertificadoPdf` / `GeradorCertificadoPdfSimples`, `CertificadoRepository`, rotas `/api/atividades/{id}/certificado[/elegibilidade]` e `/api/certificados/{codigo}/verificacao` | `EmitirCertificadoUseCaseTest`, `TextoCertificadoTest`, `GeradorCertificadoPdfSimplesTest`, `ServidorApiTest` (CA-08) | ✔ Pronto |
 | RF-34 Enviar certificado | D | — | Não implementado | — | — |
 | RF-35 Certificado palestrante | D | — | Não implementado | — | — |
 | RF-36 Espaço social | P | — | Não implementado | — | — |
@@ -53,6 +53,12 @@ e o tipo cobrem o mínimo, mas não há entidade `VinculoPessoa` com papel de pa
 
 ³ RF-15 (cancelamento de inscrição): `Inscricao.cancelar()` existe e é testado, mas não há rota
 `DELETE /api/inscricoes/{id}` — o cancelamento não está exposto pela API.
+
+⁴ RF-32/RF-33 (certificado): é emitido **por atividade**, não por evento. A elegibilidade é a presença
+válida pelo critério de frequência da própria atividade; ainda não existe critério configurável por
+evento (percentual mínimo ou atividades obrigatórias). A cidade do evento usa o padrão "Anápolis"
+(`EmitirCertificadoUseCase.CIDADE_EVENTO_PADRAO`) porque `Evento` não tem campo cidade. Para persistir
+no banco, rodar `Database/10_certificados_emitidos.sql`. RF-34 (e-mail) e RF-35 (palestrante) seguem pendentes.
 
 ---
 

@@ -11,4 +11,10 @@ public interface EventoRepository {
 
     /** RF-10: só os eventos publicados aparecem no site público. */
     List<Evento> listarPublicados();
+
+    /** Painel do organizador: todos os eventos dele, inclusive rascunhos e encerrados. */
+    List<Evento> listarPorOrganizador(UUID organizadorId);
+
+    /** Painel do administrador: todos os eventos, em qualquer estado. */
+    List<Evento> listarTodos();
 }

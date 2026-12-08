@@ -82,6 +82,30 @@ public class EventoRepositoryDatabase implements EventoRepository {
         return resultado;
     }
 
+    @Override
+    public List<Evento> listarPorOrganizador(UUID organizadorId) {
+        return listar("WHERE organizador_id = ? ORDER BY data_inicio", organizadorId);
+    }
+
+    @Override
+    public List<Evento> listarTodos() {
+        return listar("ORDER BY data_inicio", null);
+    }
+
+    private List<Evento> listar(String clausula, UUID parametro) {
+        List<Evento> resultado = new ArrayList<>();
+        try (Connection conn = ConexaoDatabase.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(SELECT_BASE + clausula)) {
+            if (parametro != null) stmt.setObject(1, parametro);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) resultado.add(mapear(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar eventos: " + e.getMessage(), e);
+        }
+        return resultado;
+    }
+
     private Evento mapear(ResultSet rs) throws SQLException {
         IntervaloTempo periodo = new IntervaloTempo(
                 rs.getObject("data_inicio", LocalDateTime.class),
